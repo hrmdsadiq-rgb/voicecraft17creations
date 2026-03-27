@@ -14,7 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      speech_history: {
+        Row: {
+          created_at: string
+          id: string
+          speed: number
+          text: string
+          user_id: string
+          voice: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          speed?: number
+          text: string
+          user_id: string
+          voice: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          speed?: number
+          text?: string
+          user_id?: string
+          voice?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
