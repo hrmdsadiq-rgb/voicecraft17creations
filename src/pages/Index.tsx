@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -7,31 +7,32 @@ import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { Volume2, Download, Loader2, Play, Pause, RotateCcw, LogOut, Trash2, Clock } from "lucide-react";
+import { Volume2, Loader2, Play, Pause, LogOut, Trash2, Clock, Languages } from "lucide-react";
 
-const VOICES = [
-  { id: "aurora", label: "Aurora", desc: "Warm & natural" },
-  { id: "nova", label: "Nova", desc: "Friendly & clear" },
-  { id: "ember", label: "Ember", desc: "Calm & smooth" },
-  { id: "horizon", label: "Horizon", desc: "Deep & steady" },
-  { id: "cascade", label: "Cascade", desc: "Bright & energetic" },
+// Supported languages with BCP-47 codes
+const LANGUAGES = [
+  { code: "en", label: "English", sample: "Hello, how are you today?" },
+  { code: "hi", label: "हिन्दी (Hindi)", sample: "नमस्ते, आप कैसे हैं?" },
+  { code: "ur", label: "اردو (Urdu)", sample: "آپ کیسے ہیں؟" },
+  { code: "ta", label: "தமிழ் (Tamil)", sample: "வணக்கம், எப்படி இருக்கிறீர்கள்?" },
+  { code: "bn", label: "বাংলা (Bengali)", sample: "আপনি কেমন আছেন?" },
+  { code: "te", label: "తెలుగు (Telugu)", sample: "మీరు ఎలా ఉన్నారు?" },
+  { code: "mr", label: "मराठी (Marathi)", sample: "तुम्ही कसे आहात?" },
+  { code: "gu", label: "ગુજરાતી (Gujarati)", sample: "તમે કેમ છો?" },
+  { code: "ar", label: "العربية (Arabic)", sample: "كيف حالك؟" },
+  { code: "es", label: "Español (Spanish)", sample: "¿Cómo estás?" },
+  { code: "fr", label: "Français (French)", sample: "Comment ça va?" },
+  { code: "de", label: "Deutsch (German)", sample: "Wie geht es dir?" },
+  { code: "ja", label: "日本語 (Japanese)", sample: "お元気ですか？" },
+  { code: "zh", label: "中文 (Chinese)", sample: "你好吗？" },
 ];
 
-// Map custom names to browser voice indices
-function getBrowserVoice(voiceId: string): SpeechSynthesisVoice | null {
-  const voices = speechSynthesis.getVoices();
-  if (voices.length === 0) return null;
-
-  const langVoices = voices.filter((v) => v.lang.startsWith("en"));
-  const map: Record<string, number> = {
-    aurora: 0,
-    nova: 1,
-    ember: 2,
-    horizon: 3,
-    cascade: 4,
-  };
-  const idx = map[voiceId] ?? 0;
-  return langVoices[idx % langVoices.length] || voices[0];
+interface VoiceOption {
+  id: string; // voiceURI
+  label: string;
+  gender: "Male" | "Female" | "Neutral";
+  natural: boolean;
+  lang: string;
 }
 
 interface HistoryItem {
@@ -42,13 +43,29 @@ interface HistoryItem {
   created_at: string;
 }
 
+// Heuristic gender detection from voice name
+function detectGender(name: string): "Male" | "Female" | "Neutral" {
+  const n = name.toLowerCase();
+  const female = ["female", "woman", "girl", "samantha", "victoria", "karen", "tessa", "fiona", "moira", "veena", "rishi", "lekha", "kanya", "aditi", "raveena", "swara", "google हिन्दी", "zira", "hazel", "susan", "linda", "amelie", "anna", "alice", "ava", "joanna", "salli", "kimberly", "kendra", "ivy", "ruth"];
+  const male = ["male", "man", "boy", "alex", "daniel", "fred", "tom", "george", "david", "mark", "diego", "jorge", "hemant", "ravi", "aaron", "arthur", "bruce", "matthew", "justin", "joey", "kevin", "stephen"];
+  if (female.some((k) => n.includes(k))) return "Female";
+  if (male.some((k) => n.includes(k))) return "Male";
+  return "Neutral";
+}
+
+function isNatural(name: string): boolean {
+  const n = name.toLowerCase();
+  return n.includes("neural") || n.includes("natural") || n.includes("premium") || n.includes("enhanced") || n.includes("google") || n.includes("microsoft");
+}
+
 export default function Index() {
   const [text, setText] = useState("");
-  const [voice, setVoice] = useState("aurora");
+  const [language, setLanguage] = useState("en");
+  const [voice, setVoice] = useState<string>("");
   const [speed, setSpeed] = useState([1.0]);
-  const [loading, setLoading] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [allVoices, setAllVoices] = useState<SpeechSynthesisVoice[]>([]);
   const { toast } = useToast();
   const { user, loading: authLoading, signOut } = useAuth();
   const navigate = useNavigate();
@@ -56,6 +73,40 @@ export default function Index() {
   useEffect(() => {
     if (!authLoading && !user) navigate("/auth");
   }, [user, authLoading, navigate]);
+
+  // Load browser voices (async on most browsers)
+  useEffect(() => {
+    const load = () => {
+      const v = window.speechSynthesis.getVoices();
+      if (v.length) setAllVoices(v);
+    };
+    load();
+    window.speechSynthesis.onvoiceschanged = load;
+    return () => {
+      window.speechSynthesis.onvoiceschanged = null;
+    };
+  }, []);
+
+  // Filter voices for selected language
+  const voiceOptions: VoiceOption[] = useMemo(() => {
+    const filtered = allVoices.filter((v) => v.lang.toLowerCase().startsWith(language.toLowerCase()));
+    return filtered
+      .map((v) => ({
+        id: v.voiceURI,
+        label: v.name,
+        gender: detectGender(v.name),
+        natural: isNatural(v.name),
+        lang: v.lang,
+      }))
+      .sort((a, b) => Number(b.natural) - Number(a.natural));
+  }, [allVoices, language]);
+
+  // Auto-pick first voice when language changes
+  useEffect(() => {
+    if (voiceOptions.length && !voiceOptions.find((v) => v.id === voice)) {
+      setVoice(voiceOptions[0].id);
+    }
+  }, [voiceOptions, voice]);
 
   const fetchHistory = useCallback(async () => {
     if (!user) return;
@@ -71,55 +122,57 @@ export default function Index() {
     fetchHistory();
   }, [fetchHistory]);
 
+  const speak = (textToSpeak: string, voiceURI: string, rate: number, lang: string) => {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(textToSpeak);
+    const v = allVoices.find((x) => x.voiceURI === voiceURI);
+    if (v) {
+      utterance.voice = v;
+      utterance.lang = v.lang;
+    } else {
+      utterance.lang = lang;
+    }
+    utterance.rate = rate;
+    utterance.onstart = () => setIsSpeaking(true);
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+    window.speechSynthesis.speak(utterance);
+  };
+
   const generateSpeech = async () => {
     if (!text.trim()) {
       toast({ title: "Please enter some text", variant: "destructive" });
       return;
     }
+    if (!voice) {
+      toast({
+        title: "No voice available",
+        description: `Your browser/OS does not have a voice for ${LANGUAGES.find((l) => l.code === language)?.label}. Try installing a language pack or pick another language.`,
+        variant: "destructive",
+      });
+      return;
+    }
 
-    setLoading(true);
-    speechSynthesis.cancel();
+    speak(text, voice, speed[0], language);
 
-    try {
-      const utterance = new SpeechSynthesisUtterance(text);
-      const selectedVoice = getBrowserVoice(voice);
-      if (selectedVoice) utterance.voice = selectedVoice;
-      utterance.rate = speed[0];
-      utterance.onstart = () => { setIsSpeaking(true); setLoading(false); };
-      utterance.onend = () => setIsSpeaking(false);
-      utterance.onerror = () => { setIsSpeaking(false); setLoading(false); };
-      speechSynthesis.speak(utterance);
-
-      // Save to history
-      if (user) {
-        await supabase.from("speech_history").insert({
-          user_id: user.id,
-          text: text.substring(0, 5000),
-          voice,
-          speed: speed[0],
-        });
-        fetchHistory();
-      }
-    } catch (e: any) {
-      toast({ title: "Error", description: e.message, variant: "destructive" });
-      setLoading(false);
+    if (user) {
+      await supabase.from("speech_history").insert({
+        user_id: user.id,
+        text: text.substring(0, 5000),
+        voice,
+        speed: speed[0],
+      });
+      fetchHistory();
     }
   };
 
   const stopSpeech = () => {
-    speechSynthesis.cancel();
+    window.speechSynthesis.cancel();
     setIsSpeaking(false);
   };
 
   const replayFromHistory = (item: HistoryItem) => {
-    speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(item.text);
-    const selectedVoice = getBrowserVoice(item.voice);
-    if (selectedVoice) utterance.voice = selectedVoice;
-    utterance.rate = item.speed;
-    utterance.onstart = () => setIsSpeaking(true);
-    utterance.onend = () => setIsSpeaking(false);
-    speechSynthesis.speak(utterance);
+    speak(item.text, item.voice, item.speed, language);
   };
 
   const deleteHistoryItem = async (id: string) => {
@@ -136,6 +189,7 @@ export default function Index() {
   }
 
   const charCount = text.length;
+  const currentLang = LANGUAGES.find((l) => l.code === language);
 
   return (
     <div className="min-h-screen flex flex-col items-center p-4 sm:p-6">
@@ -151,7 +205,7 @@ export default function Index() {
               VoiceCraft
             </h1>
             <p className="text-muted-foreground text-sm">
-              Transform text into natural speech
+              Natural speech in 14+ languages
             </p>
           </div>
           <Button variant="ghost" size="icon" onClick={signOut} title="Sign out">
@@ -161,38 +215,80 @@ export default function Index() {
 
         {/* Main Card */}
         <div className="rounded-2xl bg-card border border-border p-6 space-y-6">
+          {/* Language */}
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-foreground flex items-center gap-2">
+              <Languages className="w-4 h-4 text-primary" />
+              Language
+            </label>
+            <Select value={language} onValueChange={(v) => { setLanguage(v); setVoice(""); }}>
+              <SelectTrigger className="bg-secondary/50 border-border">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="bg-card border-border max-h-72">
+                {LANGUAGES.map((l) => (
+                  <SelectItem key={l.code} value={l.code}>
+                    {l.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Text */}
           <div className="space-y-2">
             <div className="flex justify-between items-center">
               <label className="text-sm font-medium text-foreground">Your Text</label>
-              <span className={`text-xs font-mono ${charCount > 5000 ? "text-destructive" : "text-muted-foreground"}`}>
-                {charCount.toLocaleString()}
-              </span>
+              <button
+                type="button"
+                onClick={() => setText(currentLang?.sample ?? "")}
+                className="text-xs text-primary hover:underline"
+              >
+                Try sample
+              </button>
             </div>
             <Textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Type or paste your text here..."
+              placeholder={currentLang ? `Type in ${currentLang.label}...` : "Type your text..."}
               className="min-h-[140px] bg-secondary/50 border-border resize-none text-foreground placeholder:text-muted-foreground focus:ring-primary/50"
+              dir={["ar", "ur"].includes(language) ? "rtl" : "ltr"}
             />
+            <div className="flex justify-end">
+              <span className={`text-xs font-mono ${charCount > 5000 ? "text-destructive" : "text-muted-foreground"}`}>
+                {charCount.toLocaleString()} chars
+              </span>
+            </div>
           </div>
 
-          {/* Controls */}
+          {/* Voice + Speed */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">Voice</label>
-              <Select value={voice} onValueChange={setVoice}>
+              <label className="text-sm font-medium text-foreground">
+                Voice {voiceOptions.length > 0 && <span className="text-muted-foreground text-xs">({voiceOptions.length} available)</span>}
+              </label>
+              <Select value={voice} onValueChange={setVoice} disabled={voiceOptions.length === 0}>
                 <SelectTrigger className="bg-secondary/50 border-border">
-                  <SelectValue />
+                  <SelectValue placeholder={voiceOptions.length === 0 ? "No voices for this language" : "Pick a voice"} />
                 </SelectTrigger>
-                <SelectContent className="bg-card border-border">
-                  {VOICES.map((v) => (
+                <SelectContent className="bg-card border-border max-h-72">
+                  {voiceOptions.map((v) => (
                     <SelectItem key={v.id} value={v.id}>
-                      <span className="font-medium">{v.label}</span>
-                      <span className="text-muted-foreground ml-2 text-xs">— {v.desc}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium">{v.label}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {v.gender}{v.natural ? " · Natural" : ""}
+                        </span>
+                      </div>
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              {voiceOptions.length === 0 && (
+                <p className="text-xs text-muted-foreground">
+                  No system voice found. Install a {currentLang?.label} language pack in your OS settings.
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -215,14 +311,11 @@ export default function Index() {
           <div className="flex gap-3">
             <Button
               onClick={generateSpeech}
-              disabled={loading || isSpeaking || !text.trim()}
-              className="flex-1 h-12 text-base font-semibold bg-primary hover:bg-primary/90 text-primary-foreground glow-primary transition-all duration-300"
+              disabled={isSpeaking || !text.trim() || !voice}
+              className="flex-1 h-12 text-base font-semibold bg-primary hover:bg-primary/90 text-primary-foreground transition-all duration-300"
             >
-              {loading ? (
-                <><Loader2 className="w-5 h-5 mr-2 animate-spin" />Generating...</>
-              ) : (
-                <><Volume2 className="w-5 h-5 mr-2" />Generate Speech</>
-              )}
+              <Volume2 className="w-5 h-5 mr-2" />
+              {isSpeaking ? "Speaking..." : "Generate Speech"}
             </Button>
             {isSpeaking && (
               <Button variant="outline" onClick={stopSpeech} className="h-12 px-4 border-destructive/30 hover:bg-destructive/10">
@@ -248,8 +341,7 @@ export default function Index() {
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-foreground truncate">{item.text}</p>
                     <p className="text-xs text-muted-foreground mt-1">
-                      {VOICES.find((v) => v.id === item.voice)?.label ?? item.voice} · {item.speed}x ·{" "}
-                      {new Date(item.created_at).toLocaleDateString()}
+                      {item.speed}x · {new Date(item.created_at).toLocaleDateString()}
                     </p>
                   </div>
                   <div className="flex gap-1 shrink-0">
