@@ -6,8 +6,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
+import { useSubscription, FREE_GENERATION_LIMIT } from "@/hooks/useSubscription";
+import UpgradeDialog, { PLAN_AMOUNT } from "@/components/UpgradeDialog";
 import { supabase } from "@/integrations/supabase/client";
-import { Volume2, Loader2, Play, Pause, LogOut, Trash2, Clock, Languages } from "lucide-react";
+import { Volume2, Loader2, Play, Pause, LogOut, Trash2, Clock, Languages, Sparkles } from "lucide-react";
 
 // Supported languages with BCP-47 codes
 const LANGUAGES = [
@@ -66,9 +68,19 @@ export default function Index() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [allVoices, setAllVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
   const { toast } = useToast();
   const { user, loading: authLoading, signOut } = useAuth();
   const navigate = useNavigate();
+  const {
+    isSubscribed,
+    remainingFree,
+    canGenerate,
+    pendingRequest,
+    activeUntil,
+    refresh: refreshSubscription,
+  } = useSubscription(user?.id);
+
 
   useEffect(() => {
     if (!authLoading && !user) navigate("/auth");
@@ -152,6 +164,10 @@ export default function Index() {
       });
       return;
     }
+    if (!canGenerate) {
+      setUpgradeOpen(true);
+      return;
+    }
 
     speak(text, voice, speed[0], language);
 
@@ -163,8 +179,10 @@ export default function Index() {
         speed: speed[0],
       });
       fetchHistory();
+      refreshSubscription();
     }
   };
+
 
   const stopSpeech = () => {
     window.speechSynthesis.cancel();
@@ -208,10 +226,50 @@ export default function Index() {
               Natural speech in 14+ languages
             </p>
           </div>
-          <Button variant="ghost" size="icon" onClick={signOut} title="Sign out">
-            <LogOut className="w-5 h-5 text-muted-foreground" />
-          </Button>
+          <div className="flex items-center gap-1">
+            {isSubscribed ? (
+              <span className="text-xs font-semibold px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary">
+                Pro
+              </span>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setUpgradeOpen(true)}
+                className="border-primary/30 text-primary hover:bg-primary/10"
+              >
+                <Sparkles className="w-4 h-4 mr-1" />
+                Upgrade
+              </Button>
+            )}
+            <Button variant="ghost" size="icon" onClick={signOut} title="Sign out">
+              <LogOut className="w-5 h-5 text-muted-foreground" />
+            </Button>
+          </div>
         </div>
+
+        {/* Plan status */}
+        <div className="rounded-xl bg-card border border-border px-4 py-3 flex items-center justify-between gap-3">
+          {isSubscribed ? (
+            <p className="text-sm text-muted-foreground">
+              Unlimited generations · renews {activeUntil ? new Date(activeUntil).toLocaleDateString() : ""}
+            </p>
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground">
+                {remainingFree > 0
+                  ? `${remainingFree} of ${FREE_GENERATION_LIMIT} free generations left`
+                  : pendingRequest
+                    ? "Payment under review — Pro unlocks after verification"
+                    : `Free limit reached · ₹${PLAN_AMOUNT}/month for unlimited`}
+              </p>
+              <Button size="sm" onClick={() => setUpgradeOpen(true)} className="bg-primary text-primary-foreground shrink-0">
+                Go Pro
+              </Button>
+            </>
+          )}
+        </div>
+
 
         {/* Main Card */}
         <div className="rounded-2xl bg-card border border-border p-6 space-y-6">
@@ -358,6 +416,15 @@ export default function Index() {
           </div>
         )}
       </div>
+
+      <UpgradeDialog
+        open={upgradeOpen}
+        onOpenChange={setUpgradeOpen}
+        userId={user?.id}
+        pendingRequest={pendingRequest}
+        onSubmitted={refreshSubscription}
+      />
+
     </div>
   );
 }
