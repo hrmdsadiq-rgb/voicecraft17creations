@@ -1,42 +1,35 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 import { Loader2, Volume2 } from "lucide-react";
 
 export default function Auth() {
-  const [isLogin, setIsLogin] = useState(true);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user, loading: authLoading } = useAuth();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  useEffect(() => {
+    if (!authLoading && user) navigate("/");
+  }, [user, authLoading, navigate]);
+
+  const signInWithGoogle = async () => {
     setLoading(true);
-
     try {
-      if (isLogin) {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        navigate("/");
-      } else {
-        const { error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { emailRedirectTo: window.location.origin },
-        });
-        if (error) throw error;
-        toast({
-          title: "Check your email",
-          description: "We sent you a confirmation link to verify your account.",
-        });
+      const result = await lovable.auth.signInWithOAuth("google", {
+        redirect_uri: window.location.origin,
+      });
+      if (result.error) {
+        toast({ title: "Sign in failed", description: result.error.message, variant: "destructive" });
+        return;
       }
+      if (result.redirected) return;
+      navigate("/");
     } catch (error: any) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      toast({ title: "Sign in failed", description: error?.message, variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -55,64 +48,25 @@ export default function Auth() {
             VoiceCraft
           </div>
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
-            {isLogin ? "Welcome back" : "Create account"}
+            Sign in to VoiceCraft
           </h1>
           <p className="text-muted-foreground">
-            {isLogin ? "Sign in to access your speech history" : "Sign up to start generating speech"}
+            Continue with Google to generate speech and keep your history
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="rounded-2xl bg-card border border-border p-6 space-y-5">
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground">Email</label>
-            <Input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              required
-              className="bg-secondary/50 border-border"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground">Password</label>
-            <Input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              required
-              minLength={6}
-              className="bg-secondary/50 border-border"
-            />
-          </div>
-
+        <div className="rounded-2xl bg-card border border-border p-6 space-y-5">
           <Button
-            type="submit"
+            onClick={signInWithGoogle}
             disabled={loading}
             className="w-full h-12 text-base font-semibold bg-primary hover:bg-primary/90 text-primary-foreground glow-primary"
           >
-            {loading ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
-            ) : isLogin ? (
-              "Sign In"
-            ) : (
-              "Sign Up"
-            )}
+            {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Continue with Google"}
           </Button>
-
-          <p className="text-center text-sm text-muted-foreground">
-            {isLogin ? "Don't have an account?" : "Already have an account?"}{" "}
-            <button
-              type="button"
-              onClick={() => setIsLogin(!isLogin)}
-              className="text-primary hover:underline font-medium"
-            >
-              {isLogin ? "Sign up" : "Sign in"}
-            </button>
+          <p className="text-center text-xs text-muted-foreground">
+            We only use your Google account to identify you.
           </p>
-        </form>
+        </div>
       </div>
     </div>
   );
