@@ -68,9 +68,19 @@ export default function Index() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [allVoices, setAllVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
   const { toast } = useToast();
   const { user, loading: authLoading, signOut } = useAuth();
   const navigate = useNavigate();
+  const {
+    isSubscribed,
+    remainingFree,
+    canGenerate,
+    pendingRequest,
+    activeUntil,
+    refresh: refreshSubscription,
+  } = useSubscription(user?.id);
+
 
   useEffect(() => {
     if (!authLoading && !user) navigate("/auth");
