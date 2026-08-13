@@ -164,6 +164,10 @@ export default function Index() {
       });
       return;
     }
+    if (!canGenerate) {
+      setUpgradeOpen(true);
+      return;
+    }
 
     speak(text, voice, speed[0], language);
 
@@ -175,8 +179,10 @@ export default function Index() {
         speed: speed[0],
       });
       fetchHistory();
+      refreshSubscription();
     }
   };
+
 
   const stopSpeech = () => {
     window.speechSynthesis.cancel();
