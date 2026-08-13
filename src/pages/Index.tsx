@@ -416,6 +416,15 @@ export default function Index() {
           </div>
         )}
       </div>
+
+      <UpgradeDialog
+        open={upgradeOpen}
+        onOpenChange={setUpgradeOpen}
+        userId={user?.id}
+        pendingRequest={pendingRequest}
+        onSubmitted={refreshSubscription}
+      />
+
     </div>
   );
 }
