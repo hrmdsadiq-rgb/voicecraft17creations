@@ -6,8 +6,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
+import { useSubscription, FREE_GENERATION_LIMIT } from "@/hooks/useSubscription";
+import UpgradeDialog, { PLAN_AMOUNT } from "@/components/UpgradeDialog";
 import { supabase } from "@/integrations/supabase/client";
-import { Volume2, Loader2, Play, Pause, LogOut, Trash2, Clock, Languages } from "lucide-react";
+import { Volume2, Loader2, Play, Pause, LogOut, Trash2, Clock, Languages, Sparkles } from "lucide-react";
 
 // Supported languages with BCP-47 codes
 const LANGUAGES = [
