@@ -7,7 +7,7 @@ import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription, FREE_GENERATION_LIMIT } from "@/hooks/useSubscription";
-import UpgradeDialog, { PLAN_AMOUNT } from "@/components/UpgradeDialog";
+import UpgradeDialog, { MONTHLY_AMOUNT, YEARLY_AMOUNT } from "@/components/UpgradeDialog";
 import Taskbar from "@/components/Taskbar";
 import { supabase } from "@/integrations/supabase/client";
 import { Volume2, Loader2, Play, Pause, LogOut, Trash2, Clock, Languages, Sparkles } from "lucide-react";
@@ -260,9 +260,9 @@ export default function Index() {
               <p className="text-sm text-muted-foreground">
                 {remainingFree > 0
                   ? `${remainingFree} of ${FREE_GENERATION_LIMIT} free generations left`
-                  : pendingRequest
-                    ? "Payment under review — Pro unlocks after verification"
-                    : `Free limit reached · ₹${PLAN_AMOUNT}/month for unlimited`}
+                    : pendingRequest
+                      ? "Payment under review — Pro unlocks after verification"
+                      : `Free limit reached · ₹${MONTHLY_AMOUNT}/month or ₹${YEARLY_AMOUNT}/year`}
               </p>
               <Button size="sm" onClick={() => setUpgradeOpen(true)} className="bg-primary text-primary-foreground shrink-0">
                 Go Pro
