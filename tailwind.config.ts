@@ -64,6 +64,22 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       keyframes: {
+        "float-slow": {
+          "0%, 100%": { transform: "translateY(0px)" },
+          "50%": { transform: "translateY(-14px)" },
+        },
+        wave: {
+          "0%, 100%": { transform: "scaleY(0.35)" },
+          "50%": { transform: "scaleY(1)" },
+        },
+        "slide-up-fade": {
+          from: { opacity: "0", transform: "translateY(16px) scale(0.98)" },
+          to: { opacity: "1", transform: "translateY(0) scale(1)" },
+        },
+        shimmer: {
+          from: { backgroundPosition: "0% 50%" },
+          to: { backgroundPosition: "200% 50%" },
+        },
         "accordion-down": {
           from: {
             height: "0",
@@ -82,6 +98,10 @@ export default {
         },
       },
       animation: {
+        "float-slow": "float-slow 7s ease-in-out infinite",
+        "wave": "wave 1.1s ease-in-out infinite",
+        "slide-up-fade": "slide-up-fade 0.6s ease-out both",
+        "shimmer": "shimmer 3s linear infinite",
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
       },
