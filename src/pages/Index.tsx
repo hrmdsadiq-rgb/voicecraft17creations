@@ -260,9 +260,9 @@ export default function Index() {
               <p className="text-sm text-muted-foreground">
                 {remainingFree > 0
                   ? `${remainingFree} of ${FREE_GENERATION_LIMIT} free generations left`
-                  : pendingRequest
-                    ? "Payment under review — Pro unlocks after verification"
-                    : `Free limit reached · ₹${PLAN_AMOUNT}/month for unlimited`}
+                    : pendingRequest
+                      ? "Payment under review — Pro unlocks after verification"
+                      : `Free limit reached · ₹${MONTHLY_AMOUNT}/month or ₹${YEARLY_AMOUNT}/year`}
               </p>
               <Button size="sm" onClick={() => setUpgradeOpen(true)} className="bg-primary text-primary-foreground shrink-0">
                 Go Pro
