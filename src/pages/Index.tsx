@@ -7,7 +7,7 @@ import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription, FREE_GENERATION_LIMIT } from "@/hooks/useSubscription";
-import UpgradeDialog, { PLAN_AMOUNT } from "@/components/UpgradeDialog";
+import UpgradeDialog, { MONTHLY_AMOUNT, YEARLY_AMOUNT } from "@/components/UpgradeDialog";
 import Taskbar from "@/components/Taskbar";
 import { supabase } from "@/integrations/supabase/client";
 import { Volume2, Loader2, Play, Pause, LogOut, Trash2, Clock, Languages, Sparkles } from "lucide-react";
