@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { Loader2, Volume2 } from "lucide-react";
+import Seo from "@/components/Seo";
+
 
 export default function Auth() {
   const [loading, setLoading] = useState(false);
@@ -37,7 +39,14 @@ export default function Auth() {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4">
+      <Seo
+        title="Sign in — VoiceCraft"
+        description="Sign in with Google to use VoiceCraft text to speech, image translation and voice translation."
+        path="/auth"
+        noindex
+      />
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
+
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[600px] rounded-full bg-primary/5 blur-[120px]" />
       </div>
 
