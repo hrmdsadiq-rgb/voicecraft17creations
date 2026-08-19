@@ -15,7 +15,7 @@ export default function Auth() {
   const { user, loading: authLoading } = useAuth();
 
   useEffect(() => {
-    if (!authLoading && user) navigate("/");
+    if (!authLoading && user) navigate("/speech");
   }, [user, authLoading, navigate]);
 
   const signInWithGoogle = async () => {
@@ -29,7 +29,7 @@ export default function Auth() {
         return;
       }
       if (result.redirected) return;
-      navigate("/");
+      navigate("/speech");
     } catch (error: any) {
       toast({ title: "Sign in failed", description: error?.message, variant: "destructive" });
     } finally {
