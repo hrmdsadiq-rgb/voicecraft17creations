@@ -9,6 +9,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { useSubscription, FREE_GENERATION_LIMIT } from "@/hooks/useSubscription";
 import UpgradeDialog, { MONTHLY_AMOUNT, YEARLY_AMOUNT } from "@/components/UpgradeDialog";
 import Taskbar from "@/components/Taskbar";
+import Seo from "@/components/Seo";
+
 import { supabase } from "@/integrations/supabase/client";
 import { Volume2, Loader2, Play, Pause, LogOut, Trash2, Clock, Languages, Sparkles } from "lucide-react";
 
@@ -212,7 +214,13 @@ export default function Index() {
 
   return (
     <div className="min-h-screen flex flex-col items-center p-4 sm:p-6 pb-28">
+      <Seo
+        title="Text to Speech Tool — Hindi, Urdu, Tamil & 11 More | VoiceCraft"
+        description="Type or paste text and hear it spoken in a natural voice in Hindi, Urdu, Tamil, Bengali, English, Arabic and more. Choose voice, speed and language."
+        path="/speech"
+      />
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
+
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[600px] rounded-full bg-primary/5 blur-[120px]" />
       </div>
 

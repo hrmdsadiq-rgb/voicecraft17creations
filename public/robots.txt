@@ -12,3 +12,5 @@ Allow: /
 
 User-agent: *
 Allow: /
+
+Sitemap: https://voicecraft17creations.lovable.app/sitemap.xml

@@ -2,10 +2,11 @@ import { NavLink } from "@/components/NavLink";
 import { Volume2, Camera, Mic } from "lucide-react";
 
 const items = [
-  { to: "/", label: "Speech", icon: Volume2 },
+  { to: "/speech", label: "Speech", icon: Volume2 },
   { to: "/translate/image", label: "Translate Image", icon: Camera },
   { to: "/translate/audio", label: "Translate Audio", icon: Mic },
 ];
+
 
 export default function Taskbar() {
   return (
@@ -15,7 +16,7 @@ export default function Taskbar() {
           <NavLink
             key={to}
             to={to}
-            end={to === "/"}
+            end={to === "/speech"}
             className="flex flex-1 flex-col items-center gap-1 rounded-lg px-2 py-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
             activeClassName="bg-primary/10 text-primary"
           >

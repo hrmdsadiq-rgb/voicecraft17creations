@@ -6,6 +6,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import Taskbar from "@/components/Taskbar";
+import Seo from "@/components/Seo";
+
 import { Camera, Mic, Square, Loader2, Languages, RefreshCw, Volume2, Copy } from "lucide-react";
 
 const LANGUAGES = [
@@ -255,6 +257,20 @@ export default function Translate() {
 
   return (
     <div className="min-h-screen flex flex-col items-center p-4 sm:p-6 pb-28">
+      <Seo
+        title={
+          mode === "image"
+            ? "Translate Image — Camera Text Translation Tool | VoiceCraft"
+            : "Translate Audio — Voice Recording Translation Tool | VoiceCraft"
+        }
+        description={
+          mode === "image"
+            ? "Capture a photo with your camera, extract the text inside it and translate it into Hindi, Urdu, Tamil, English, Arabic and more."
+            : "Record your voice, get an accurate transcript and translate it into Hindi, Urdu, Tamil, English, Arabic and more."
+        }
+        path={`/translate/${mode}`}
+      />
+
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[600px] rounded-full bg-primary/5 blur-[120px]" />
       </div>
