@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { lovable } from "@/integrations/lovable/index";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -21,15 +21,11 @@ export default function Auth() {
   const signInWithGoogle = async () => {
     setLoading(true);
     try {
-      const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: `${window.location.origin}/auth` },
       });
-      if (result.error) {
-        toast({ title: "Sign in failed", description: result.error.message, variant: "destructive" });
-        return;
-      }
-      if (result.redirected) return;
-      navigate("/speech");
+      if (error) toast({ title: "Sign in failed", description: error.message, variant: "destructive" });
     } catch (error: any) {
       toast({ title: "Sign in failed", description: error?.message, variant: "destructive" });
     } finally {
